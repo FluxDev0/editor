@@ -454,7 +454,7 @@ export class Sequencer {
                 this.draggedNotes = [clickedNote];
                 const noteRightEdge = (clickedNote.step + clickedNote.durationSteps) * this.cellWidth;
 
-                if (Math.abs(gridX - noteRightEdge) < 12) {
+                if (Math.abs(gridX - noteRightEdge) < (this.cellWidth / 2)) {
                     this.dragMode = 'resize';
                 } else {
                     this.dragMode = 'move';
@@ -700,6 +700,7 @@ export class Sequencer {
     toJSON() {
         /** @type {Object} */
         const json = {
+            formatVersion: 1.0,
             bpm: this.bpm,
             totalSteps: this.totalSteps,
             numRows: this.numRows,
@@ -719,26 +720,26 @@ export class Sequencer {
         // Wenn 'data' als JSON-String übergeben wurde, zuerst parsen
         const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
 
-        if (parsedData.bpm !== undefined) this.bpm = parsedData.bpm;
-        if (parsedData.totalSteps !== undefined) this.totalSteps = parsedData.totalSteps;
-        if (parsedData.numRows !== undefined) this.numRows = parsedData.numRows;
-        if (parsedData.baseFreq !== undefined) this.baseFreq = parsedData.baseFreq;
+        if (!parsedData.formatVersion || (parsedData.formatVersion == 1.0)) {
+            if (parsedData.bpm !== undefined) this.bpm = parsedData.bpm;
+            if (parsedData.totalSteps !== undefined) this.totalSteps = parsedData.totalSteps;
+            if (parsedData.numRows !== undefined) this.numRows = parsedData.numRows;
+            if (parsedData.baseFreq !== undefined) this.baseFreq = parsedData.baseFreq;
 
-        // Zuweisung von cellWidth und cellHeight:
-        if (parsedData.cellWidth !== undefined) this.cellWidth = parsedData.cellWidth;
-        if (parsedData.cellHeight !== undefined) this.cellHeight = parsedData.cellHeight;
+            // Zuweisung von cellWidth und cellHeight:
+            if (parsedData.cellWidth !== undefined) this.cellWidth = parsedData.cellWidth;
+            if (parsedData.cellHeight !== undefined) this.cellHeight = parsedData.cellHeight;
 
-        if (parsedData.tracks !== undefined) this.tracks = parsedData.tracks;
+            if (parsedData.tracks !== undefined) this.tracks = parsedData.tracks;
 
-        if (this.tracks && this.tracks.length > 0) {
-            this.activeTrackId = this.tracks[0].id;
+            if (this.tracks && this.tracks.length > 0) {
+                this.activeTrackId = this.tracks[0].id;
+            }
+
+            // Canvas neu an die geänderten Abmessungen anpassen & neu zeichnen
+            this.resize();
+        } else {
+            console.error("Generating Sequencer from Project file did not work.")
         }
-
-        // Canvas neu an die geänderten Abmessungen anpassen & neu zeichnen
-        this.resize();
-
-        console.log(parsedData);
-        console.log(parsedData.tracks);
-        console.log(this.tracks);
     }
 }

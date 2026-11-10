@@ -2,15 +2,13 @@ import { Synth } from './js/synth.js';
 import { FXChain } from './js/fx.js';
 import { Sequencer } from './js/sequencer.js';
 import { Splitter } from './js/splitter.js';
-import { $ } from './js/types.js';
+import { $, Track } from './js/types.js';
 import { downloadFile, readJsonFile } from './js/files.js';
 
 /** @type {AudioContext} */
 let audioCtx;
 /** @type {Synth} */
 let synth;
-/** @type {FXChain} */
-let fxChain;
 /** @type {Sequencer} */
 let sequencer;
 /** @type {GainNode} */
@@ -89,8 +87,15 @@ trackSelect.addEventListener('change', (e) => {
 $(HTMLElement, '#addTrackBtn').addEventListener('click', () => {
     const name = prompt('Name für die neue Spur:', 'Track ' + (sequencer.tracks.length + 1));
     if (name) {
-        const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16);
-        sequencer.addTrack(name, randomColor);
+        const randomColor = '#' + Math.floor(Math.random() * 16777215).toString(16);
+        const newTrack = sequencer.addTrack(name, randomColor);
+
+        if (audioCtx) {
+            newTrack.fxChain = new FXChain(audioCtx);
+            newTrack.fxChain.outputNode.connect(masterGain);
+            newTrack.fxChain.setParams(newTrack.fxParams);
+        }
+
         updateTrackDropdown();
         updateSynthUIFromActiveTrack();
     }
@@ -106,15 +111,51 @@ function initAudio() {
     if (!audioCtx) {
         audioCtx = new window.AudioContext();
         masterGain = audioCtx.createGain();
-        fxChain = new FXChain(audioCtx);
-        fxChain.outputNode.connect(masterGain);
-        synth = new Synth(audioCtx, fxChain.inputNode);
         masterGain.connect(audioCtx.destination);
         masterGain.gain.value = 1;
+
+        // Allen bereits existierenden Tracks eine FXChain zuweisen und verbinden
+        sequencer.tracks.forEach(track => {
+            if (!track.fxChain) {
+                track.fxChain = new FXChain(audioCtx);
+                track.fxChain.outputNode.connect(masterGain);
+                track.fxChain.setParams(track.fxParams);
+            }
+        });
+
+        // Ein zentraler Synth, der je nach Note in den Eingang des jeweiligen Tracks routet
+        synth = new Synth(audioCtx, masterGain); // Das Ziel wird nun dynamisch beim Abspielen gesetzt!
     }
     if (audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
+}
+
+/**
+ * 
+ * @param {Track} track 
+ */
+function playNotes(track) {
+    track.notes.forEach(note => {
+        if (note.step === currentStep) {
+            const freq = sequencer.getFreqForRow(note.row);
+            const duration = sequencer.stepsToSeconds(note.durationSteps);
+
+            // Prüfen ob Track eine FXChain hat und diese updaten
+            if (track.fxChain) {
+                track.fxChain.setParams(track.fxParams);
+                synth.destination = track.fxChain.inputNode; // Synth routet in diesen Track-Effekt!
+            } else if (audioCtx) {
+                // Fallback falls Track noch keine hat
+                track.fxChain = new FXChain(audioCtx);
+                track.fxChain.outputNode.connect(masterGain);
+                track.fxChain.setParams(track.fxParams);
+                synth.destination = track.fxChain.inputNode;
+            }
+
+            synth.playNote(freq, nextStepTime, duration, track.synthParams, track.volume);
+        }
+    });
 }
 
 function schedulePlayback() {
@@ -130,16 +171,7 @@ function schedulePlayback() {
         sequencer.tracks.forEach(track => {
             if (track.solo) {
                 soloTrack = true;
-
-                track.notes.forEach(note => {
-                    // Nur Töne auslösen, die exakt an der aktuellen Playhead-Position beginnen
-                    if (note.step === currentStep) {
-                        const freq = sequencer.getFreqForRow(note.row);
-                        const duration = sequencer.stepsToSeconds(note.durationSteps);
-                        // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
-                        synth.playNote(freq, nextStepTime, duration, track.synthParams, track.volume);
-                    }
-                });
+                playNotes(track)
             }
         });
 
@@ -147,15 +179,7 @@ function schedulePlayback() {
             sequencer.tracks.forEach(track => {
                 if (track.muted) return;
 
-                track.notes.forEach(note => {
-                    // Nur Töne auslösen, die exakt an der aktuellen Playhead-Position beginnen
-                    if (note.step === currentStep) {
-                        const freq = sequencer.getFreqForRow(note.row);
-                        const duration = sequencer.stepsToSeconds(note.durationSteps);
-                        // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
-                        synth.playNote(freq, nextStepTime, duration, track.synthParams, track.volume);
-                    }
-                });
+                playNotes(track)
             });
         }
 
