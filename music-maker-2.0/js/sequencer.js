@@ -210,6 +210,19 @@ export class Sequencer {
         return newTrack;
     }
 
+    cloneCurrentTrack() {
+        const trackId = 'track_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+        const name = prompt("Wie soll der geklonte Track heißen?");
+        if (!name) return;
+        const color = '#' + Math.floor(Math.random() * 16777215).toString(16);
+        const clonedTrack = structuredClone(this.getActiveTrack());
+        clonedTrack.name = name;
+        clonedTrack.color = color;
+        clonedTrack.id = trackId;
+        this.tracks.push(clonedTrack);
+        this.draw();
+    }
+
     /**
      * Remove a Track out from the Sequencer
      * @param {string} trackId Track-ID
@@ -561,47 +574,12 @@ export class Sequencer {
         }
 
         this.tracks.forEach(track => {
-            
             if (track.hide) return;
-            const isActive = (track.id === this.activeTrackId);
-            this.ctx.globalAlpha = isActive ? 1.0 : 0.35;
-
-            track.notes.forEach(note => {
-                
-                let x = (note.step * this.cellWidth - this.scrollX + 1) + this.pianoKeysWidth;
-                let y = (note.row * this.cellHeight - this.scrollY + 1);
-                let w = note.durationSteps * this.cellWidth - 2;
-                let h = this.cellHeight - 2;
-
-                // Sichtbarkeitsprüfung
-                if (x + w < this.pianoKeysWidth || x > width || y + h < 0 || y > height) return;
-
-                if (this.draggedNotes.includes(note)) {
-                    
-                    const borderWidth = 1;
-                    this.ctx.fillStyle = "#d9e2e4";
-                    this.ctx.beginPath();
-                    this.ctx.roundRect(x, y, w, h, 3);
-                    this.ctx.fill();
-
-                    x += borderWidth;
-                    y += borderWidth;
-                    w -= borderWidth * 2;
-                    h -= borderWidth * 2;
-                }
-
-                this.ctx.fillStyle = track.color;
-                this.ctx.beginPath();
-                this.ctx.roundRect(x, y, w, h, 3);
-                this.ctx.fill();
-
-                if (isActive) {
-                    
-                    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-                    this.ctx.fillRect(x + w - 3, y, 2, h);
-                }
-            });
+            if (track.id == this.activeTrackId) return;
+            this.renderTrack(track, width, height);
         });
+
+        this.renderTrack(this.getActiveTrack(), width, height);
 
         this.ctx.globalAlpha = 1.0; // Alpha zurücksetzen
 
@@ -617,6 +595,54 @@ export class Sequencer {
         this.ctx.restore();
 
         this.renderPianoKeys();
+    }
+
+    /**
+     * 
+     * @param {Track} track 
+     * @param {number} width 
+     * @param {number} height 
+     */
+    renderTrack(track, width, height) {
+        if (track.hide) return;
+        const isActive = (track.id === this.activeTrackId);
+        this.ctx.globalAlpha = isActive ? 1.0 : 0.35;
+
+        track.notes.forEach(note => {
+
+            let x = (note.step * this.cellWidth - this.scrollX + 1) + this.pianoKeysWidth;
+            let y = (note.row * this.cellHeight - this.scrollY + 1);
+            let w = note.durationSteps * this.cellWidth - 2;
+            let h = this.cellHeight - 2;
+
+            // Sichtbarkeitsprüfung
+            if (x + w < this.pianoKeysWidth || x > width || y + h < 0 || y > height) return;
+
+            if (this.draggedNotes.includes(note)) {
+
+                const borderWidth = 1;
+                this.ctx.fillStyle = "#d9e2e4";
+                this.ctx.beginPath();
+                this.ctx.roundRect(x, y, w, h, 3);
+                this.ctx.fill();
+
+                x += borderWidth;
+                y += borderWidth;
+                w -= borderWidth * 2;
+                h -= borderWidth * 2;
+            }
+
+            this.ctx.fillStyle = track.color;
+            this.ctx.beginPath();
+            this.ctx.roundRect(x, y, w, h, 3);
+            this.ctx.fill();
+
+            if (isActive) {
+
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                this.ctx.fillRect(x + w - 3, y, 2, h);
+            }
+        });
     }
 
     /**

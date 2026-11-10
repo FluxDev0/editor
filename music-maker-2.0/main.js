@@ -94,6 +94,12 @@ $(HTMLElement, '#addTrackBtn').addEventListener('click', () => {
     }
 });
 
+$(HTMLElement, '#cloneTrackBtn').addEventListener('click', () => {
+    sequencer.cloneCurrentTrack();
+    updateTrackDropdown();
+    updateSynthUIFromActiveTrack();
+});
+
 function initAudio() {
     if (!audioCtx) {
         audioCtx = new window.AudioContext();
