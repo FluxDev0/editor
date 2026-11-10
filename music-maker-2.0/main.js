@@ -135,7 +135,7 @@ function schedulePlayback() {
                         const freq = sequencer.getFreqForRow(note.row);
                         const duration = sequencer.stepsToSeconds(note.durationSteps);
                         // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
-                        synth.playNote(freq, nextStepTime, duration, track.synthParams);
+                        synth.playNote(freq, nextStepTime, duration, track.synthParams, track.volume);
                     }
                 });
             }
@@ -151,7 +151,7 @@ function schedulePlayback() {
                         const freq = sequencer.getFreqForRow(note.row);
                         const duration = sequencer.stepsToSeconds(note.durationSteps);
                         // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
-                        synth.playNote(freq, nextStepTime, duration, track.synthParams);
+                        synth.playNote(freq, nextStepTime, duration, track.synthParams, track.volume);
                     }
                 });
             });
@@ -233,6 +233,7 @@ $(HTMLElement, '.toolbar #downloadBtn').addEventListener('click', () => {
 });
 
 $(HTMLElement, '.toolbar #openBtn').addEventListener('change', (event) => {
+    //@ts-ignore
     loadProject(event.target.files[0]);
 });
 
@@ -299,10 +300,12 @@ function setSynthInputs(inputParentSelector) {
         });
     });
 
-    /**@type {(keyof import("./js/types.js").SynthParameters)[]}*/
-    const params = ["detune", "attack", "decay", "sustain", "release", "filterCutoff", "filterResonance"];
-
-    initNumberInputs(parentnode, params)
+    /**@type {string[]}*/
+    const selectors = ["detune", "attack", "decay", "sustain", "release", "filterCutoff", "filterResonance"];
+    initFloatInputs(parentnode, selectors, "synthParams")
+    const fxselectors = ["distortionAmount", "delayTime", "delayFeedback", "delayMix", "reverbMix", "lfoFreq", "lfoDepth"];
+    initFloatInputs(parentnode, fxselectors, "fxParams")
+    initFloatInputs(parentnode, ["volume"])
 
     /**@type {(keyof import("./js/types.js").Track)[]}*/
     const params2 = ["solo", "hide", "muted"];
@@ -337,15 +340,12 @@ function updateSynthUIFromActiveTrack() {
         if (select) select.value = params[id].toString();
     });
 
-    // Alle Numeric/Slider-Inputs aktualisieren
-    /** @type {(keyof import('./js/types.js').SynthParameters)[]} */
-    const inputIds = ['octaveShift', 'detune', 'attack', 'decay', 'sustain', 'release', 'filterCutoff', 'filterResonance'];
-    inputIds.forEach(id => {
-        document.querySelectorAll(`input#${id}`).forEach((i) => {
-            if (!(i instanceof HTMLInputElement)) return;
-            i.value = params[id].toString();
-        });
-    });
+    /**@type {string[]}*/
+    let selectors = ["octaveShift", "detune", "attack", "decay", "sustain", "release", "filterCutoff", "filterResonance"];
+    updateInputs(activeTrack, selectors, "synthParams");
+    selectors = ["distortionAmount", "delayTime", "delayFeedback", "delayMix", "reverbMix", "lfoFreq", "lfoDepth"];
+    updateInputs(activeTrack, selectors, "fxParams");
+    updateInputs(activeTrack, ["volume"]);
 
     /**@type {(keyof import("./js/types.js").Track)[]}*/
     const params2 = ["solo", "hide", "muted"];
@@ -361,24 +361,42 @@ function updateSynthUIFromActiveTrack() {
 
 /**
  * 
- * @param {Element} parentnode 
- * @param {any[]} selectors 
- * @param {Function} func 
+ * @param {Element} parentnode
+ * @param {any[]} selectors
+ * @param {string | undefined} preselector
  */
-function initNumberInputs(parentnode, selectors, func = parseFloat) {
+function initFloatInputs(parentnode, selectors, preselector = undefined) {
     selectors.forEach((selector) => {
         parentnode.querySelectorAll(`input#${selector}`).forEach((element) => {
             if (!(element instanceof HTMLInputElement)) return;
             element.addEventListener("input", (e) => {
-                //@ts-ignore
-                /**@type {number}*/(sequencer.getActiveTrack().synthParams[selector]) = parseFloat(
-                    element.value
-                );
+                if (preselector) {
+                    //@ts-ignore
+                    sequencer.getActiveTrack()[preselector][selector] = parseFloat(element.value);
+                } else {
+                    //@ts-ignore
+                    sequencer.getActiveTrack()[selector] = parseFloat(element.value);
+                }
                 parentnode.querySelectorAll(`input#${selector}`).forEach((i) => {
                     if (!(i instanceof HTMLInputElement)) return;
                     i.value = element.value
                 });
             });
+        });
+    });
+}
+
+/**
+ * 
+ * @param {any[]} selectors
+ * @param {string | undefined} preselector 
+ * @param {any} activeTrack
+ */
+function updateInputs(activeTrack, selectors, preselector = undefined) {
+    selectors.forEach(selector => {
+        document.querySelectorAll(`input#${selector}`).forEach((i) => {
+            if (!(i instanceof HTMLInputElement)) return;
+            i.value = preselector ? activeTrack[preselector][selector].toString() : activeTrack[selector].toString();
         });
     });
 }

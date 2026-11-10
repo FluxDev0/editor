@@ -49,7 +49,7 @@ export class Synth {
  * @param {number} [duration] - Dauer der gehaltenen Note in Sekunden
  * @param {import("./types.js").SynthParameters} [params] - Die Synth-Parameter dieser Spur
  */
-    playNote(freq, startTime = this.ctx.currentTime, duration = 0.5, params = this.params) {
+    playNote(freq, startTime = this.ctx.currentTime, duration = 0.5, params = this.params, volume = 1) {
         if (!freq || freq <= 0) return;
 
         // Verwende die spurspezifischen params
@@ -75,16 +75,16 @@ export class Synth {
         const noteEndTime = now + duration;
 
         gainNode.gain.setValueAtTime(0.0001, now);
-        gainNode.gain.exponentialRampToValueAtTime(1.0, now + Math.max(attack, 0.001));
+        gainNode.gain.exponentialRampToValueAtTime(volume, now + Math.max(attack, 0.001));
         
         // Decay: Von 1 auf Sustain-Level
         gainNode.gain.exponentialRampToValueAtTime(
-            Math.max(sustain, 0.0001),
+            Math.max(sustain * volume, 0.0001),
             now + attack + Math.max(decay, 0.001)
         );
 
         // Release: Ab Note-Ende auf 0 abfallen
-        gainNode.gain.setValueAtTime(Math.max(sustain, 0.0001), noteEndTime);
+        gainNode.gain.setValueAtTime(Math.max(sustain * volume, 0.0001), noteEndTime);
         gainNode.gain.exponentialRampToValueAtTime(0.0001, noteEndTime + Math.max(release, 0.001));
 
         osc.connect(filter);
