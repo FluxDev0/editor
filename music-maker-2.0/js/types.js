@@ -143,6 +143,9 @@ export class Track {
         this.fxParams = { ...DEFAULT_VALUES.FXChainParameters };
         /** @type {SynthParameters} */
         this.synthParams = { ...DEFAULT_VALUES.SynthParameters };
+
+        /** @type {FXChain | null} */
+        this.fxChain = audioCtx ? new FXChain(audioCtx) : null;
     }
 }
 

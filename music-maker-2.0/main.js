@@ -13,6 +13,8 @@ let synth;
 let fxChain;
 /** @type {Sequencer} */
 let sequencer;
+/** @type {GainNode} */
+let masterGain;
 
 /** @type {HTMLCanvasElement} */
 const canvas = $(HTMLCanvasElement ,'canvas#gridCanvas');
@@ -103,7 +105,7 @@ $(HTMLElement, '#cloneTrackBtn').addEventListener('click', () => {
 function initAudio() {
     if (!audioCtx) {
         audioCtx = new window.AudioContext();
-        let masterGain = audioCtx.createGain();
+        masterGain = audioCtx.createGain();
         fxChain = new FXChain(audioCtx);
         fxChain.outputNode.connect(masterGain);
         synth = new Synth(audioCtx, fxChain.inputNode);
@@ -321,6 +323,18 @@ function setSynthInputs(inputParentSelector) {
     });
 
     updateSynthUIFromActiveTrack();
+
+    document.querySelectorAll(`input#masterVolume`).forEach((element) => {
+        if (!(element instanceof HTMLInputElement)) return;
+        element.addEventListener("input", (e) => {
+            if (!masterGain) initAudio();
+            masterGain.gain.value = parseFloat(element.value);
+            document.querySelectorAll(`input#masterVolume`).forEach((i) => {
+                if (!(i instanceof HTMLInputElement)) return;
+                i.value = element.value
+            });
+        });
+    });
 }
 
 function updateSynthUIFromActiveTrack() {
@@ -356,6 +370,12 @@ function updateSynthUIFromActiveTrack() {
             //@ts-ignore
             i.checked = activeTrack[id];
         });
+    });
+
+    document.querySelectorAll(`input#masterVolume`).forEach((i) => {
+        if (!(i instanceof HTMLInputElement)) return;
+        if (!masterGain) initAudio();
+        i.value = masterGain.gain.value.toString();
     });
 }
 

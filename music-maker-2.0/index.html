@@ -36,13 +36,13 @@
                 <label>Zellenhöhe:
                     <input type="number" id="cellHeight" min="1" max="50">
                 </label>
-            </div>
 
-            <label>Volume:
-                <input type="number" id="masterVolume" min="0" max="1" step="0.1">
-                <br>
-                <input type="range" id="masterVolume" min="0" max="1" step="0.01">
-            </label>
+                <label>Master Volume:
+                    <input type="number" id="masterVolume" min="0" max="2" step="0.1">
+                    <br>
+                    <input type="range" id="masterVolume" min="0" max="2" step="0.01">
+                </label>
+            </div>
         </aside>
     
         <!-- VERTIKALER SPLITTER (Links <-> Rechts) -->
@@ -111,9 +111,9 @@
                     </label>
 
                     <label>Decay:
-                        <input type="number" id="decay" min="0" max="2" step="0.1">
+                        <input type="number" id="decay" min="0" max="1" step="0.1">
                         <br>
-                        <input type="range" id="decay" min="0" max="2" step="0.01">
+                        <input type="range" id="decay" min="0" max="1" step="0.01">
                     </label>
 
                     <label>Sustain:
@@ -135,9 +135,9 @@
                     </label>
 
                     <label>Filter-Cutoff:
-                        <input type="number" id="filterCutoff" min="0" max="30000" step="10">
+                        <input type="number" id="filterCutoff" min="0" max="10000" step="10">
                         <br>
-                        <input type="range" id="filterCutoff" min="0" max="30000" step="10">
+                        <input type="range" id="filterCutoff" min="0" max="10000" step="10">
                     </label>
 
                     <label>Boolean Options:
