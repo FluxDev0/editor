@@ -205,8 +205,12 @@ $(HTMLElement, '.toolbar #downloadBtn').addEventListener('click', () => {
 });
 
 $(HTMLElement, '.toolbar #openBtn').addEventListener('change', (event) => {
-    sequencer.fromJSON(readJsonFile(event.target.files[0]));
+    loadProject(event.target.files[0]);
 });
+
+async function loadProject(blob) {
+    sequencer.fromJSON(await readJsonFile(blob));
+}
 
 function test1() {
     console.log("Original Sequencer Object: ", sequencer);
@@ -228,8 +232,6 @@ function test1() {
 function setSynthInputs(inputParentSelector) {
     /** @type {HTMLSelectElement | null} */
     let select;
-    /** @type {HTMLInputElement | null} */
-    let input;
     /** @type {HTMLElement[]} */
     let inputs = [];
 
@@ -237,6 +239,12 @@ function setSynthInputs(inputParentSelector) {
     if (select) inputs.push(select);
     select?.addEventListener("change", (e) => {
         sequencer.getActiveTrack().synthParams.type = /**@type {OscillatorType}*/(/**@type {HTMLSelectElement}*/(e.target).value)
+    });
+
+    select = document.querySelector(inputParentSelector + " select#filterType");
+    if (select) inputs.push(select);
+    select?.addEventListener("change", (e) => {
+        sequencer.getActiveTrack().synthParams.filterType = /**@type {BiquadFilterType}*/(/**@type {HTMLSelectElement}*/(e.target).value)
     });
 
     document.querySelectorAll(inputParentSelector + ` input#octaveShift`).forEach((element) => {
@@ -261,13 +269,26 @@ function setSynthInputs(inputParentSelector) {
             if (!(element instanceof HTMLInputElement)) return;
             inputs.push(element);
             element.addEventListener("input", (e) => {
-                    /**@type {number}*/(sequencer.getActiveTrack().synthParams[selector]) = parseFloat(
-                element.value
-            );
+                /**@type {number}*/(sequencer.getActiveTrack().synthParams[selector]) = parseFloat(
+                    element.value
+                );
                 document.querySelectorAll(inputParentSelector + ` input#${selector}`).forEach((i) => {
                     if (!(i instanceof HTMLInputElement)) return;
                     i.value = element.value
                 });
+            });
+        });
+    });
+
+    /**@type {(keyof import("./js/types.js").Track)[]}*/
+    const params2 = ["solo", "hide", "muted"];
+
+    params2.forEach((selector) => {
+        document.querySelectorAll(inputParentSelector + ` input#${selector}`).forEach((element) => {
+            if (!(element instanceof HTMLInputElement)) return;
+            inputs.push(element);
+            element.addEventListener("input", (e) => {
+                /**@type {boolean}*/(sequencer.getActiveTrack()[selector]) = element.checked;
             });
         });
     });
@@ -283,10 +304,14 @@ function updateSynthUIFromActiveTrack() {
     const container = document.querySelector('#synth-inputs');
     if (!container) return;
 
-    // Wellenform
-    /** @type {HTMLSelectElement | null} */
-    const typeSelect = container.querySelector('select#type');
-    if (typeSelect) typeSelect.value = params.type;
+    /** @type {(keyof import("./js/types.js").SynthParameters)[]} */
+    const selectIds = ["type", "filterType"];
+
+    selectIds.forEach((id) => {
+        /** @type {HTMLSelectElement | null} */
+        const select = container.querySelector(`select#${id}`);
+        if (select) select.value = params[id].toString();
+    });
 
     // Alle Numeric/Slider-Inputs aktualisieren
     /** @type {(keyof import('./js/types.js').SynthParameters)[]} */
@@ -295,6 +320,17 @@ function updateSynthUIFromActiveTrack() {
         document.querySelectorAll(`input#${id}`).forEach((i) => {
             if (!(i instanceof HTMLInputElement)) return;
             i.value = params[id].toString();
+        });
+    });
+
+    /**@type {(keyof import("./js/types.js").Track)[]}*/
+    const params2 = ["solo", "hide", "muted"];
+
+    params2.forEach(id => {
+        document.querySelectorAll(`input#${id}`).forEach((i) => {
+            if (!(i instanceof HTMLInputElement)) return;
+            //@ts-ignore
+            i.checked = activeTrack[id];
         });
     });
 }

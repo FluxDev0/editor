@@ -1,0 +1,89 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #111111;
+    color: #111111;
+}
+
+h1 {
+    color: #dce4e9;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    /* Verhindert doppelte Rahmenlinien */
+    margin: 20px 0;
+    min-width: 400px;
+}
+
+/* 2. Styling für den Tabellenkopf (Header) */
+tbody tr {
+    /* Textfarbe */
+    text-align: center;
+    /* Textausrichtung */
+}
+
+/* 3. Abstände (Padding) für alle Zellen */
+th, td {
+    padding: 15px;
+    font-weight: 800;
+    font-size: 50px;
+    border-color: #26272c;
+    border-style: solid;
+    border-width: 2px;
+}
+
+tr td:first-child {
+    width: 50px;
+}
+
+tr:nth-child(1) td:first-child {
+    background-color: #ce442c;
+}
+
+tr:nth-child(2) td:first-child {
+    background-color: #db8433;
+}
+
+tr:nth-child(3) td:first-child {
+    background-color: #e9d94f;
+}
+
+tr:nth-child(4) td:first-child {
+    background-color: #59cc2c;
+}
+
+tr:nth-child(5) td:first-child {
+    background-color: #2cd4e0;
+}
+
+tr:nth-child(6) td:first-child {
+    background-color: #9053d6;
+}
+
+tr:nth-child(7) td:first-child {
+    background-color: #f073e9;
+}
+
+/* 7. Hover-Effekt (Zeile hebt sich beim Drüberfahren hervor) */
+tbody td:hover {
+    background-color: #272727;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none;
+    position: absolute;
+}
+
+div#custom-menu {
+    position: absolute;
+}
+
+.draggable-box {
+    position: absolute;
+}
+
+input {
+    font-size: 30px;
+}

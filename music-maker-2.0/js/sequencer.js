@@ -672,7 +672,7 @@ export class Sequencer {
     }
 
     toJSON() {
-        /** @type {JSON} */
+        /** @type {Object} */
         const json = {
             bpm: this.bpm,
             totalSteps: this.totalSteps,
