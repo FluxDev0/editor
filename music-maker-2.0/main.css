@@ -67,7 +67,7 @@ html, body {
 .bottom-pane {
     flex: 0 0 200px;
     /* Starthöhe 180px */
-    padding: 15px;
+    padding: 0px;
     background: #1e293b;
 }
 
@@ -140,7 +140,7 @@ canvas {
     border-radius: 0.75rem;
     padding: 0.5rem;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     grid-template-rows: repeat(2, 1fr);
     gap: 5px;
 }

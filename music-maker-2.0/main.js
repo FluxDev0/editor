@@ -103,9 +103,12 @@ $(HTMLElement, '#cloneTrackBtn').addEventListener('click', () => {
 function initAudio() {
     if (!audioCtx) {
         audioCtx = new window.AudioContext();
+        let masterGain = audioCtx.createGain();
         fxChain = new FXChain(audioCtx);
-        fxChain.outputNode.connect(audioCtx.destination);
+        fxChain.outputNode.connect(masterGain);
         synth = new Synth(audioCtx, fxChain.inputNode);
+        masterGain.connect(audioCtx.destination);
+        masterGain.gain.value = 1;
     }
     if (audioCtx.state === 'suspended') {
         audioCtx.resume();
@@ -120,20 +123,39 @@ function schedulePlayback() {
     // Solange der nächste Step innerhalb unseres kleinen Zeitfensters liegt...
     while (nextStepTime < audioCtx.currentTime + lookahead) {
 
+        let soloTrack = false;
         // 1. Finde alle Noten, die GENAU in diesem Step STARTEN
         sequencer.tracks.forEach(track => {
-            if (track.muted) return;
+            if (track.solo) {
+                soloTrack = true;
 
-            track.notes.forEach(note => {
-                // Nur Töne auslösen, die exakt an der aktuellen Playhead-Position beginnen
-                if (note.step === currentStep) {
-                    const freq = sequencer.getFreqForRow(note.row);
-                    const duration = sequencer.stepsToSeconds(note.durationSteps);
-                    // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
-                    synth.playNote(freq, nextStepTime, duration, track.synthParams);
-                }
-            });
+                track.notes.forEach(note => {
+                    // Nur Töne auslösen, die exakt an der aktuellen Playhead-Position beginnen
+                    if (note.step === currentStep) {
+                        const freq = sequencer.getFreqForRow(note.row);
+                        const duration = sequencer.stepsToSeconds(note.durationSteps);
+                        // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
+                        synth.playNote(freq, nextStepTime, duration, track.synthParams);
+                    }
+                });
+            }
         });
+
+        if (soloTrack == false) {
+            sequencer.tracks.forEach(track => {
+                if (track.muted) return;
+
+                track.notes.forEach(note => {
+                    // Nur Töne auslösen, die exakt an der aktuellen Playhead-Position beginnen
+                    if (note.step === currentStep) {
+                        const freq = sequencer.getFreqForRow(note.row);
+                        const duration = sequencer.stepsToSeconds(note.durationSteps);
+                        // Ton für den exakten Zeitpunkt in der nahen Zukunft planen
+                        synth.playNote(freq, nextStepTime, duration, track.synthParams);
+                    }
+                });
+            });
+        }
 
         // 2. Playhead-Grafik exakt zur berechneten Zeit zeichnen
         const stepToDraw = currentStep;
@@ -214,8 +236,13 @@ $(HTMLElement, '.toolbar #openBtn').addEventListener('change', (event) => {
     loadProject(event.target.files[0]);
 });
 
+/**
+ * 
+ * @param {Blob} blob 
+ */
 async function loadProject(blob) {
     sequencer.fromJSON(await readJsonFile(blob));
+    updateTrackDropdown();
 }
 
 function test1() {
@@ -236,31 +263,36 @@ function test1() {
  * @param {string} inputParentSelector 
  */
 function setSynthInputs(inputParentSelector) {
+    const parentnode = document.querySelector(inputParentSelector);
+    if (!parentnode) {
+        console.error("No Parentnode found.");
+        return;
+    }
     /** @type {HTMLSelectElement | null} */
     let select;
     /** @type {HTMLElement[]} */
     let inputs = [];
 
-    select = document.querySelector(inputParentSelector + " select#type");
+    select = parentnode.querySelector("select#type");
     if (select) inputs.push(select);
     select?.addEventListener("change", (e) => {
         sequencer.getActiveTrack().synthParams.type = /**@type {OscillatorType}*/(/**@type {HTMLSelectElement}*/(e.target).value)
     });
 
-    select = document.querySelector(inputParentSelector + " select#filterType");
+    select = parentnode.querySelector("select#filterType");
     if (select) inputs.push(select);
     select?.addEventListener("change", (e) => {
         sequencer.getActiveTrack().synthParams.filterType = /**@type {BiquadFilterType}*/(/**@type {HTMLSelectElement}*/(e.target).value)
     });
 
-    document.querySelectorAll(inputParentSelector + ` input#octaveShift`).forEach((element) => {
+    parentnode.querySelectorAll(`input#octaveShift`).forEach((element) => {
         if (!(element instanceof HTMLInputElement)) return;
         inputs.push(element);
         element.addEventListener("input", (e) => {
             sequencer.getActiveTrack().synthParams.octaveShift = parseInt(
                 element.value
             );
-            document.querySelectorAll(inputParentSelector + ` input#octaveShift`).forEach((i) => {
+            parentnode.querySelectorAll(`input#octaveShift`).forEach((i) => {
                 if (!(i instanceof HTMLInputElement)) return;
                 i.value = element.value
             });
@@ -270,27 +302,13 @@ function setSynthInputs(inputParentSelector) {
     /**@type {(keyof import("./js/types.js").SynthParameters)[]}*/
     const params = ["detune", "attack", "decay", "sustain", "release", "filterCutoff", "filterResonance"];
 
-    params.forEach((selector) => {
-        document.querySelectorAll(inputParentSelector + ` input#${selector}`).forEach((element) => {
-            if (!(element instanceof HTMLInputElement)) return;
-            inputs.push(element);
-            element.addEventListener("input", (e) => {
-                /**@type {number}*/(sequencer.getActiveTrack().synthParams[selector]) = parseFloat(
-                    element.value
-                );
-                document.querySelectorAll(inputParentSelector + ` input#${selector}`).forEach((i) => {
-                    if (!(i instanceof HTMLInputElement)) return;
-                    i.value = element.value
-                });
-            });
-        });
-    });
+    initNumberInputs(parentnode, params)
 
     /**@type {(keyof import("./js/types.js").Track)[]}*/
     const params2 = ["solo", "hide", "muted"];
 
     params2.forEach((selector) => {
-        document.querySelectorAll(inputParentSelector + ` input#${selector}`).forEach((element) => {
+        parentnode.querySelectorAll(`input#${selector}`).forEach((element) => {
             if (!(element instanceof HTMLInputElement)) return;
             inputs.push(element);
             element.addEventListener("input", (e) => {
@@ -337,6 +355,30 @@ function updateSynthUIFromActiveTrack() {
             if (!(i instanceof HTMLInputElement)) return;
             //@ts-ignore
             i.checked = activeTrack[id];
+        });
+    });
+}
+
+/**
+ * 
+ * @param {Element} parentnode 
+ * @param {any[]} selectors 
+ * @param {Function} func 
+ */
+function initNumberInputs(parentnode, selectors, func = parseFloat) {
+    selectors.forEach((selector) => {
+        parentnode.querySelectorAll(`input#${selector}`).forEach((element) => {
+            if (!(element instanceof HTMLInputElement)) return;
+            element.addEventListener("input", (e) => {
+                //@ts-ignore
+                /**@type {number}*/(sequencer.getActiveTrack().synthParams[selector]) = parseFloat(
+                    element.value
+                );
+                parentnode.querySelectorAll(`input#${selector}`).forEach((i) => {
+                    if (!(i instanceof HTMLInputElement)) return;
+                    i.value = element.value
+                });
+            });
         });
     });
 }

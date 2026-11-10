@@ -78,8 +78,8 @@
 export const DEFAULT_VALUES = {
     FXChainParameters: {
         distortionAmount: 0,
-        delayTime: 0.3,
-        delayFeedback: 0.4,
+        delayTime: 0.5,
+        delayFeedback: 0.8,
         delayMix: 0,
         reverbMix: 0,
         lfoFreq: 2,
