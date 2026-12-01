@@ -142,7 +142,7 @@ function playNotes(track) {
             const duration = sequencer.stepsToSeconds(note.durationSteps);
 
             // Prüfen ob Track eine FXChain hat und diese updaten
-            if (track.fxChain) {
+            if (track.fxChain instanceof FXChain) {
                 track.fxChain.setParams(track.fxParams);
                 synth.destination = track.fxChain.inputNode; // Synth routet in diesen Track-Effekt!
             } else if (audioCtx) {
@@ -417,6 +417,33 @@ function initFloatInputs(parentnode, selectors, preselector = undefined) {
                 if (preselector) {
                     //@ts-ignore
                     sequencer.getActiveTrack()[preselector][selector] = parseFloat(element.value);
+                } else {
+                    //@ts-ignore
+                    sequencer.getActiveTrack()[selector] = parseFloat(element.value);
+                }
+                parentnode.querySelectorAll(`input#${selector}`).forEach((i) => {
+                    if (!(i instanceof HTMLInputElement)) return;
+                    i.value = element.value
+                });
+            });
+        });
+    });
+}
+
+/**
+ * 
+ * @param {Element} parentnode
+ * @param {any[]} selectors
+ * @param {string | undefined} preselector
+ */
+function initIntInputs(parentnode, selectors, preselector = undefined) {
+    selectors.forEach((selector) => {
+        parentnode.querySelectorAll(`input#${selector}`).forEach((element) => {
+            if (!(element instanceof HTMLInputElement)) return;
+            element.addEventListener("input", (e) => {
+                if (preselector) {
+                    //@ts-ignore
+                    sequencer.getActiveTrack()[preselector][selector] = parseInt(element.value);
                 } else {
                     //@ts-ignore
                     sequencer.getActiveTrack()[selector] = parseFloat(element.value);

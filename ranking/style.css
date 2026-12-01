@@ -16,6 +16,17 @@ table {
     min-width: 400px;
 }
 
+button {
+    background-color: #2485df;
+    border-radius: 0.5rem;
+    border: none;
+    padding: 4px;
+}
+
+button:hover {
+    background-color: #6eb0ee;
+}
+
 /* 2. Styling für den Tabellenkopf (Header) */
 tbody tr {
     /* Textfarbe */
@@ -85,5 +96,5 @@ div#custom-menu {
 }
 
 input {
-    font-size: 30px;
+    font-size: 20px;
 }
